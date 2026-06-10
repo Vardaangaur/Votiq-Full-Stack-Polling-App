@@ -1,0 +1,28 @@
+import React from 'react';
+
+const ImageOptionInputTile = ({
+  imgUrl,
+  isSelected,
+  onSelect,
+}) => {
+  const getColors = () => {
+    if (isSelected) return 'border-2 border-primary';
+
+    return 'border-transparent';
+  };
+
+  return (
+    <button
+      onClick={onSelect}
+      className={`w-full flex items-center gap-2 bg-slate-200/40 mb-3 border rounded-md overflow-hidden ${getColors()}`}
+    >
+      <img
+        src={imgUrl}
+        alt="Poll Option"
+        className="w-full h-36 object-contain"
+      />
+    </button>
+  );
+};
+
+export default ImageOptionInputTile;
