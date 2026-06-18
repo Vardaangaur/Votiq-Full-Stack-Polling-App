@@ -1,35 +1,33 @@
-import React from 'react';
+import React from "react";
 import {
   MdRadioButtonChecked,
   MdRadioButtonUnchecked,
-} from 'react-icons/md';
+} from "react-icons/md";
 
-const OptionInputTile = ({
-  label,
-  isSelected,
-  onSelect,
-}) => {
-  const getColors = isSelected
-  ? 'text-white bg-primary border-sky-400'
-  : 'text-black bg-slate-200/80 border-slate-200';
-
+const OptionInputTile = ({ label, isSelected, onSelect }) => {
   return (
-    <div>
-      <button
-        className={`w-full flex items-center gap-2 px-3 py-2 my-4 border rounded-md ${getColors}`}
-        onClick={onSelect}
-      >
-        {isSelected ? (
-          <MdRadioButtonChecked className="text-lg text-white" />
-        ) : (
-          <MdRadioButtonUnchecked className="text-lg text-slate-400" />
-        )}
+    <button
+      onClick={onSelect}
+      className={`
+        w-full flex items-center gap-3 px-3 py-2 my-2 rounded-md border
+        transition-all duration-200
+        ${
+          isSelected
+            ? "bg-blue-500 text-white border-blue-500 shadow-sm"
+            : "bg-slate-100 text-slate-700 border-slate-200 hover:border-blue-300 hover:bg-blue-50"
+        }
+      `}
+    >
+      {isSelected ? (
+        <MdRadioButtonChecked className="text-lg text-white" />
+      ) : (
+        <MdRadioButtonUnchecked className="text-lg text-slate-400" />
+      )}
 
-        <span className="text-[13px]">
-          {label}
-        </span>
-      </button>
-    </div>
+      <span className="text-sm font-medium truncate">
+        {label}
+      </span>
+    </button>
   );
 };
 

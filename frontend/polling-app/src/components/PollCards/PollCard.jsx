@@ -4,11 +4,10 @@ import { getPollBookmarked } from "../../utils/helper";
 import PollActions from "./PollActions";
 import PollContent from "./PollContent";
 import PollingResultContent from "./PollingResultContent";
-import UserProfileInfo from "../Cards/UserProfileInfo";
 import axiosInstance from "../../utils/axiosInstance";
 import { API_PATHS } from "../../utils/apiPaths";
 import { toast } from "react-hot-toast";
-
+import UserProfileInfo from "../cards/UserProfileInfo"; 
 const PollCard = ({
   pollId,
   question,
@@ -24,8 +23,12 @@ const PollCard = ({
   isPollClosed,
   createdAt,
 }) => {
-  const { user, onUserVoted, toggleBookmarkId ,onPollCreateOrDelete} =
-    useContext(UserContext);
+  const {
+    user,
+    onUserVoted,
+    toggleBookmarkId,
+    onPollCreateOrDelete,
+  } = useContext(UserContext);
 
   const [selectedOptionIndex, setSelectedOptionIndex] =
     useState(-1);
@@ -34,13 +37,18 @@ const PollCard = ({
   const [userResponse, setUserResponse] = useState("");
 
   const [isVoteComplete, setIsVoteComplete] =
-    useState(userHasVoted);
+    useState(Boolean(userHasVoted));
 
   const [pollResult, setPollResult] = useState({
     options,
     voters,
     responses,
   });
+
+  const [pollClosed, setPollClosed] =
+    useState(isPollClosed || false);
+
+  const [pollDeleted, setPollDeleted] = useState(false);
 
   const isPollBookmarked = getPollBookmarked(
     pollId,
@@ -50,14 +58,6 @@ const PollCard = ({
   const [pollBookmarked, setPollBookmarked] =
     useState(isPollBookmarked);
 
-  const [pollClosed, setPollClosed] =
-    useState(isPollClosed || false);
-
-  const [pollDeleted, setPollDeleted] = useState(false);
-
-  /**
-   * Handle user input based on poll type
-   */
   const handleInput = (value) => {
     if (type === "rating") {
       setRating(value);
@@ -68,9 +68,6 @@ const PollCard = ({
     }
   };
 
-  /**
-   * Prepare vote submission payload
-   */
   const getPostData = useCallback(() => {
     if (type === "open-ended") {
       return {
@@ -98,9 +95,6 @@ const PollCard = ({
     user,
   ]);
 
-  /**
-   * Fetch latest poll details
-   */
   const getPollDetail = async () => {
     try {
       const response = await axiosInstance.get(
@@ -112,7 +106,7 @@ const PollCard = ({
 
         setPollResult({
           options: pollDetails.options || [],
-          voters: pollDetails.voters || 0,
+          voters: pollDetails.voters?.length || 0,
           responses: pollDetails.responses || [],
         });
       }
@@ -124,33 +118,34 @@ const PollCard = ({
     }
   };
 
-  /**
-   * Submit vote
-   */
-  const handleVoteSubmit = async () => {
-    try {
-      await axiosInstance.post(
-        API_PATHS.POLLS.VOTE(pollId),
-        getPostData()
-      );
+const handleVoteSubmit = async () => {
+  try {
+    const response = await axiosInstance.post(
+      API_PATHS.POLLS.VOTE(pollId),
+      getPostData()
+    );
 
-      await getPollDetail();
+    await getPollDetail();
 
-      onUserVoted?.();
+    setIsVoteComplete(true);
+    onUserVoted?.();
+
+    toast.success("Vote submitted successfully");
+  } catch (error) {
+    const msg = error?.response?.data?.message;
+
+    // IMPORTANT FIX
+    if (msg === "User already voted") {
       setIsVoteComplete(true);
-
-      toast.success("Vote submitted successfully");
-    } catch (error) {
-      console.error(
-        error?.response?.data?.message ||
-          "Error submitting vote"
-      );
+      toast.error("You already voted on this poll");
+      await getPollDetail();
+      return;
     }
-  };
 
-  /**
-   * Toggle bookmark status
-   */
+    toast.error(msg || "Error submitting vote");
+  }
+};
+
   const toggleBookmark = async () => {
     try {
       const response = await axiosInstance.post(
@@ -158,7 +153,6 @@ const PollCard = ({
       );
 
       toggleBookmarkId?.(pollId);
-
       setPollBookmarked((prev) => !prev);
 
       toast.success(response.data.message);
@@ -166,42 +160,60 @@ const PollCard = ({
       console.error(error?.response?.data);
     }
   };
-  //close
-  
-  const closePoll=async()=>{
-    try{
-      const response=await axiosInstance.post(API_PATHS.POLLS.CLOSE(pollId));
 
-      if(response.data){
+  const closePoll = async () => {
+    try {
+      const response = await axiosInstance.post(
+        API_PATHS.POLLS.CLOSE(pollId)
+      );
+
+      if (response.data) {
         setPollClosed(true);
-        toast.success(response.data.message || "Poll closed succssdully");
+        toast.success(
+          response.data.message ||
+            "Poll closed successfully"
+        );
       }
+    } catch (error) {
+      toast.error("Something went wrong");
+      console.log(error);
     }
-    catch(error){
-      toast.error("something went wrong");
-      console.log("something went wrong",errror)
-    }
-  }
+  };
 
-  const deletePoll=async()=>{
-    try{
-      const response=await axiosInstance.delete(API_PATHS.POLLS.DELETE(pollId));
+  const deletePoll = async () => {
+    try {
+      const response = await axiosInstance.delete(
+        API_PATHS.POLLS.DELETE(pollId)
+      );
 
-      if(response.data){
+      if (response.data) {
         setPollDeleted(true);
-        onPollCreateOrDelete();
-        toast.success(response.data.message || "Poll closed succssdully");
+
+        onPollCreateOrDelete?.("delete");
+
+        toast.success(
+          response.data.message ||
+            "Poll deleted successfully"
+        );
       }
+    } catch (error) {
+      toast.error("Something went wrong");
+      console.log(error);
     }
-    catch(error){
-      toast.error("something went wrong");
-      console.log("something went wrong",errror)
-    }
-  }
+  };
+
+  const pollTypeLabel = {
+    "yes/no": "Yes / No",
+    "single-choice": "Single Choice",
+    rating: "Rating",
+    "image-based": "Image Based",
+    "open-ended": "Open Ended",
+  };
+
   return (
     !pollDeleted && (
-      <div className="bg-slate-100/50 my-5 p-5 rounded-lg border border-slate-100 mx-auto">
-        <div className="flex items-start justify-between">
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 mb-5 shadow-sm hover:shadow-md transition-all duration-200">
+        <div className="flex items-center justify-between gap-4">
           <UserProfileInfo
             imgUrl={creatorProfileImg}
             fullName={creatorName}
@@ -220,7 +232,7 @@ const PollCard = ({
               )
             }
             onVoteSubmit={handleVoteSubmit}
-            isPBookmarked={pollBookmarked}
+            isBookmarked={pollBookmarked}
             toggleBookmark={toggleBookmark}
             isMyPoll={isMyPoll}
             pollClosed={pollClosed}
@@ -229,12 +241,18 @@ const PollCard = ({
           />
         </div>
 
-        <div className="ml-14 mt-3">
-          <p className="text-[15px] text-black leading-8">
+        <div className="ml-14 mt-4">
+          <p className="text-base font-medium text-slate-800 leading-7">
             {question}
           </p>
 
-          <div className="mt-4">
+          <div className="mt-2">
+            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
+              {pollTypeLabel[type] || type}
+            </span>
+          </div>
+
+          <div className="mt-5">
             {isVoteComplete || pollClosed ? (
               <PollingResultContent
                 type={type}

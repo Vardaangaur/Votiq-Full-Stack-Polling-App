@@ -54,7 +54,7 @@ export const POLL_TYPE = [
   {
     id: "01",
     label: "Yes / No",
-    value: "yes_no",
+    value: "yes/no",
   },
   {
     id: "02",

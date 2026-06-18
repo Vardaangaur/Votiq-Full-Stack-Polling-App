@@ -1,0 +1,17 @@
+# dependencies
+node_modules/
+
+# env files
+.env
+backend/.env
+frontend/.env
+
+# build outputs
+dist/
+build/
+
+# logs
+npm-debug.log*
+
+# docker noise
+.dockerignore

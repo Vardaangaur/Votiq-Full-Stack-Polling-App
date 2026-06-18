@@ -4,7 +4,7 @@ import useUserAuth from "../../hooks/useUserAuth";
 import { UserContext } from "../../context/UserContext";
 import { POLL_TYPE } from "../../utils/data";
 import OptionInput from "../../components/input/OptionInput";
-import OptionImageSelector from "../../components/input/OptionImageSelector"; // ✅ FIXED IMPORT
+import OptionImageSelector from "../../components/input/OptionImageSelector";
 import axiosInstance from "../../utils/axiosInstance";
 import { API_PATHS } from "../../utils/apiPaths";
 import toast from "react-hot-toast";
@@ -12,7 +12,7 @@ import toast from "react-hot-toast";
 const CreatePoll = () => {
     useUserAuth();
 
-    const { user,onPollCreateOrDelete } = useContext(UserContext);
+    const { user, onPollCreateOrDelete } = useContext(UserContext);
 
     const [pollData, setPollData] = useState({
         question: "",
@@ -20,6 +20,7 @@ const CreatePoll = () => {
         options: [],
         imageOptions: [],
         error: "",
+        loading: false,
     });
 
     const clearData = () => {
@@ -28,207 +29,177 @@ const CreatePoll = () => {
             type: "",
             options: [],
             imageOptions: [],
-
-            error: ""
-        })
+            error: "",
+            loading: false,
+        });
     };
 
-    const updateImageAndGetLink = async (imageOptions) => {
-        const optionPromises = imageOptions.map(async (imageOption) => {
-            try {
-                const imgUploadRes = await uploadImage(imageOption.file);
-                return imgUploadRes.imageUrl || ""
-            } catch (err) {
-                toast.error("error in uploading img");
-                return "";
-            }
-        });
+    const getOptions = () => {
+        if (pollData.type === "single-choice") return pollData.options;
 
-        const optionArr = await Promise.all(optionPromises);
-        return optionArr;
-    }
-
-    const getOptions = async () => {
-        switch (pollData.type) {
-            case "single-choice":
-                return pollData.options;
-
-            case "image-choice":
-                const options = await updateImageAndGetLink(pollData.imageOptions)
-                return options;
-
-            default:
-                return [];
+        if (pollData.type === "image-based") {
+            return pollData.imageOptions.map((img) => img.url || img);
         }
-    }
 
-    // Create a New Poll
+        return [];
+    };
+
     const handleCreatePoll = async () => {
-        const { question, type, options, imageOptions } = pollData;
-
-
-        setPollData(prev => ({ ...prev, error: "" }));
+        const { question, type } = pollData;
 
         if (!question.trim() || !type) {
-            console.log("CREATE:", { question, type, options, imageOptions });
-
-            setPollData(prev => ({
-                ...prev,
-                error: "Question & Type are required",
-            }));
+            setPollData(prev => ({ ...prev, error: "Question & type required" }));
             return;
         }
-
-        if (type === "single-choice" && options.length < 2) {
-            setPollData(prev => ({
-                ...prev,
-                error: "Enter at least 2 options",
-            }));
-            return;
-        }
-
-        if (type === "image-based" && imageOptions.length < 2) {
-            setPollData(prev => ({
-                ...prev,
-                error: "Upload at least 2 images",
-            }));
-            return;
-        }
-
-        console.log("NO_ERR:", pollData);
-
-        const optionData = await getOptions();
 
         try {
-            const response = await axiosInstance.post(API_PATHS.POLLS.CREATE, {
+            setPollData(prev => ({ ...prev, loading: true, error: "" }));
+
+            const optionData = getOptions();
+
+            const res = await axiosInstance.post(API_PATHS.POLLS.CREATE, {
                 question,
                 type,
                 options: optionData,
-                creatorId: user._id,
+                creatorId: user?._id,
             });
 
-            if (response) {
-                toast.success("Poll Created Successfully");
-                onPollCreateOrDelete();
+            if (res.data) {
+                toast.success("Poll created successfully");
+                onPollCreateOrDelete?.("create");
                 clearData();
             }
 
-        } catch (error) {
-            const message =
-                error?.response?.data?.message ||
-                error?.message ||
-                "Something went wrong";
-
-            console.error("CREATE POLL ERROR:", error);
-            toast.error(message);
+        } catch (err) {
+            toast.error(err?.response?.data?.message || "Something went wrong");
+        } finally {
+            setPollData(prev => ({ ...prev, loading: false }));
         }
     };
 
     return (
         <DashboardLayout activeMenu="Create Poll">
-            <div className="bg-gray-100/10 my-5 p-5 rounded-lg mx-auto">
 
-                <h2 className="text-lg text-black font-medium">
-                    Create Poll
-                </h2>
+            {/* FULL WIDTH CONTAINER */}
+            <div className="w-full px-6 py-6">
 
-                {/* QUESTION */}
-                <div className="mt-3">
-                    <label className="text-xs font-medium text-slate-600">
-                        QUESTION
-                    </label>
+                {/* CARD (WIDER) */}
+                <div className="w-full bg-white border border-slate-200 rounded-2xl p-8 shadow-sm hover:shadow-md transition">
 
-                    <textarea
-                        className="w-full mt-2 p-2 rounded-md border outline-none"
-                        value={pollData.question}
-                        onChange={(e) =>
-                            setPollData({
-                                ...pollData,
-                                question: e.target.value,
-                            })
-                        }
-                    />
-                </div>
-
-                {/* POLL TYPE */}
-                <div className="mt-3">
-                    <label className="text-xs font-medium text-slate-600">
-                        POLL TYPE
-                    </label>
-
-                    <div className="flex gap-4 flex-wrap mt-3">
-                        {POLL_TYPE.map((item) => (
-                            <div
-                                key={item.value}
-                                className={`option-chip ${pollData.type === item.value
-                                    ? "text-white bg-primary border-primary"
-                                    : "border border-sky-100"
-                                    }`}
-                                onClick={() =>
-                                    setPollData({
-                                        ...pollData,
-                                        type: item.value,
-                                    })
-                                }
-                            >
-                                {item.label}
-                            </div>
-                        ))}
-                    </div>
-                </div>
-
-                {/* TEXT OPTIONS */}
-                {pollData.type === "single-choice" && (
-                    <div className="mt-5">
-                        <label className="text-xs font-medium text-slate-600">
-                            OPTIONS
-                        </label>
-
-                        <div className="mt-3">
-                            <OptionInput
-                                optionList={pollData.options}
-                                setOptionList={(newOptions) =>
-                                    setPollData({
-                                        ...pollData,
-                                        options: newOptions,
-                                    })
-                                }
-                                pollData={pollData}
-                                setPollData={setPollData}
-                            />
-                        </div>
-                    </div>
-                )}
-
-                {/* IMAGE OPTIONS */}
-                {pollData.type === "image-based" && (
-                    <div className="mt-5">
-                        <label className="text-xs font-medium text-slate-600">
-                            IMAGE OPTIONS
-                        </label>
-
-                        <div className="mt-3">
-                            <OptionImageSelector
-                                imageList={pollData.imageOptions}
-                                setImageList={(value) =>
-                                    setPollData({
-                                        ...pollData,
-                                        imageOptions: value,
-                                    })
-                                }
-                            />
-                        </div>
-                    </div>
-                )}
-
-                {pollData.error && (
-                    <p className="text-xs font-medium text-red-500 mt-5">
-                        {pollData.error}
+                    {/* HEADER */}
+                    <h2 className="text-2xl font-semibold text-slate-800">
+                        Create Poll
+                    </h2>
+                    <p className="text-sm text-slate-500 mt-1">
+                        Share a question and get instant responses
                     </p>
-                )}
-                <button className="btn-primary py-2 mt-6" onClick={handleCreatePoll}>
-                    Create
-                </button>
+
+                    {/* QUESTION */}
+                    <div className="mt-6">
+                        <label className="text-xs font-medium text-slate-500">
+                            QUESTION
+                        </label>
+
+                        <textarea
+                            rows={4}
+                            className="w-full mt-2 p-3 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-200 focus:border-[var(--color-primary)] transition"
+                            value={pollData.question}
+                            onChange={(e) =>
+                                setPollData(prev => ({
+                                    ...prev,
+                                    question: e.target.value,
+                                }))
+                            }
+                        />
+                    </div>
+
+                    {/* TYPE */}
+                    <div className="mt-6">
+                        <label className="text-xs font-medium text-slate-500">
+                            POLL TYPE
+                        </label>
+
+                        <div className="flex flex-wrap gap-3 mt-3">
+                            {POLL_TYPE.map((item) => (
+                                <div
+                                    key={item.value}
+                                    onClick={() =>
+                                        setPollData(prev => ({
+                                            ...prev,
+                                            type: item.value,
+                                        }))
+                                    }
+                                    className={`px-4 py-2 rounded-full text-sm border cursor-pointer transition ${
+                                        pollData.type === item.value
+                                            ? "bg-[var(--color-primary)] text-white border-[var(--color-primary)]"
+                                            : "bg-white text-slate-600 border-slate-200 hover:border-blue-300"
+                                    }`}
+                                >
+                                    {item.label}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* OPTIONS */}
+                    {pollData.type === "single-choice" && (
+                        <div className="mt-6">
+                            <label className="text-xs font-medium text-slate-500">
+                                OPTIONS
+                            </label>
+
+                            <div className="mt-3">
+                                <OptionInput
+                                    optionList={pollData.options}
+                                    setOptionList={(val) =>
+                                        setPollData(prev => ({
+                                            ...prev,
+                                            options: val,
+                                        }))
+                                    }
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    {/* IMAGE OPTIONS */}
+                    {pollData.type === "image-based" && (
+                        <div className="mt-6">
+                            <label className="text-xs font-medium text-slate-500">
+                                IMAGE OPTIONS
+                            </label>
+
+                            <div className="mt-3">
+                                <OptionImageSelector
+                                    imageList={pollData.imageOptions}
+                                    setImageList={(val) =>
+                                        setPollData(prev => ({
+                                            ...prev,
+                                            imageOptions: val,
+                                        }))
+                                    }
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    {/* ERROR */}
+                    {pollData.error && (
+                        <p className="text-sm text-red-500 mt-4">
+                            {pollData.error}
+                        </p>
+                    )}
+
+                    {/* BUTTON */}
+                    <button
+                        onClick={handleCreatePoll}
+                        disabled={pollData.loading}
+                        className="btn-primary mt-7 py-3 text-sm disabled:opacity-60"
+                    >
+                        {pollData.loading ? "Creating..." : "Create Poll"}
+                    </button>
+
+                </div>
             </div>
         </DashboardLayout>
     );

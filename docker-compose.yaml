@@ -1,0 +1,20 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: polling-app-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+
+  frontend:
+    build:
+      context: ./frontend/polling-app
+      dockerfile: Dockerfile
+    container_name: polling-app-frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend

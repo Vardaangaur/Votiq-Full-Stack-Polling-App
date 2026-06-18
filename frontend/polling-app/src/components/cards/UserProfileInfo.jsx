@@ -1,7 +1,7 @@
-import React from 'react';
-
+import React from "react";
 import moment from "moment";
 import CharAvatar from "../cards/CharAvatar.jsx";
+
 const UserProfileInfo = ({
   imgUrl,
   fullName,
@@ -9,31 +9,41 @@ const UserProfileInfo = ({
   createdAt,
 }) => {
   return (
-    <div className='flex items-center gap-4'>
+    <div className="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 transition">
+
+      {/* Avatar */}
       {imgUrl ? (
         <img
           src={imgUrl}
-          alt=""
-          className="w-10 h-10 rounded-full border-none"
+          alt={fullName}
+          className="w-11 h-11 rounded-full object-cover border border-slate-200 shadow-sm"
         />
       ) : (
         <CharAvatar
           fullName={fullName}
-          style="text-[13px]"
+          width="w-11"
+          height="h-11"
+          style="text-sm"
         />
       )}
 
-      <div >
-        <p className='text-sm text-clack font-medium leading-4'>
-          {fullName} <span className='mx-1 text-sm text-slate-500'>.</span>
-          <span className='text-[10px] text-slate-500'>
-            {createdAt && moment(createdAt).fromNow()}
-          </span>
-        </p>
+      {/* Info */}
+      <div className="leading-tight">
+        <div className="flex items-center gap-2 flex-wrap">
+          <p className="text-sm font-semibold text-slate-800">
+            {fullName}
+          </p>
 
-        <span className='text-[11.5px] text-slate-500 leading-4' >
+          {createdAt && (
+            <span className="text-xs text-slate-500">
+              • {moment(createdAt).fromNow()}
+            </span>
+          )}
+        </div>
+
+        <p className="text-xs font-medium text-[var(--color-primary)]">
           @{username}
-        </span>
+        </p>
       </div>
     </div>
   );

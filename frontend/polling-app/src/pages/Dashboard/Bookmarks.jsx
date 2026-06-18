@@ -49,7 +49,7 @@ const Bookmarks = () => {
   }, []);
 
   return (
-    <DashboardLayout activeMenu="Dashboard">
+    <DashboardLayout activeMenu="Bookmarks">
       <div className="my-5 mx-auto">
         <h2 className="text-xl font-medium text-black">
           Bookmarked Polls

@@ -1,20 +1,32 @@
-import React from 'react'
+import React from "react";
 
-const EmptyCard = ({imgSrc,message,btnText,onClick}) => {
+const EmptyCard = ({ imgSrc, message, btnText, onClick }) => {
   return (
-    <div className='bg-gray-100/50 flex flex-col items-cemter justify-center mt-6 py-20 rounded-lg'>
-        <img src={imgSrc} alt="No notes" className='w-36 md:w-48' />
+    <div className="bg-white border border-slate-200 flex flex-col items-center justify-center mt-6 py-16 rounded-xl shadow-sm">
 
-        <p className='w-2/3 text-s+xs md:text-[14px] text-slate-900 text-center leading-6 mt-7'>
+      {/* Image */}
+      <img
+        src={imgSrc}
+        alt="empty-state"
+        className="w-40 md:w-52 opacity-90"
+      />
+
+      {/* Message */}
+      <p className="w-2/3 text-sm md:text-[14px] text-slate-600 text-center leading-6 mt-6">
         {message}
-        </p>
-        {btnText && (
-            <button className='btn-small px-6 py-2 mt-7' onClick={onClick}>
-                {btnText}
-            </button>
-        )}
-    </div>
-  )
-}
+      </p>
 
-export default EmptyCard
+      {/* Button */}
+      {btnText && (
+        <button
+          className="btn-primary px-6 py-2 mt-6"
+          onClick={onClick}
+        >
+          {btnText}
+        </button>
+      )}
+    </div>
+  );
+};
+
+export default EmptyCard;

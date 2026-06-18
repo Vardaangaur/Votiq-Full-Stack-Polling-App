@@ -11,7 +11,8 @@ const LoginForm = () => {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const { updateUser } = useContext(UserContext);
   const navigate = useNavigate();
@@ -19,10 +20,18 @@ const LoginForm = () => {
   const handleLogin = async (e) => {
     e.preventDefault();
 
-    if (!validateEmail(email)) return setError("Please enter valid email");
-    if (!password) return setError("Password required");
+    if (!validateEmail(email)) {
+      setError("Please enter a valid email");
+      return;
+    }
+
+    if (!password) {
+      setError("Password is required");
+      return;
+    }
 
     setError("");
+    setLoading(true);
 
     try {
       const res = await axiosInstance.post(API_PATHS.AUTH.LOGIN, {
@@ -32,57 +41,75 @@ const LoginForm = () => {
 
       const { token, user } = res.data;
 
-      if (token) {
+      if (token && user) {
         localStorage.setItem("token", token);
         updateUser(user);
         navigate("/dashboard");
+      } else {
+        setError("Invalid server response");
       }
 
     } catch (err) {
       setError(err.response?.data?.message || "Login failed");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <AuthLayout>
-      <div className='lg:w-[70%} h-3/4 md:h-full flex flex-col justify-center'>
+      <div className="w-full md:w-[70%] h-full flex flex-col justify-center">
 
-        <h3 className='text-xl font semibold text-black'>
-          Welcome Back
-        </h3>
+        {/* Header */}
+        <div className="mb-6">
+          <h3 className="text-2xl font-semibold text-black">
+            Welcome Back
+          </h3>
+          <p className="text-sm text-gray-600 mt-1">
+            Enter your details to continue
+          </p>
+        </div>
 
-        <p>
-          Pleaase enter Details
-        </p>
-
-        <form onSubmit={handleLogin}>
+        {/* Form */}
+        <form onSubmit={handleLogin} className="space-y-4">
 
           <AuthInput
             value={email}
             onChange={setEmail}
             label="Email Address"
             placeholder="john@example.com"
-            type="text"
+            type="email"
           />
 
           <AuthInput
             value={password}
             onChange={setPassword}
             label="Password"
-            placeholder="Min 8 Character"
+            placeholder="Minimum 8 characters"
             type="password"
           />
 
-          {error && <p className='text-red-500 text-xs pb-2.5'>{error}</p>}
+          {error && (
+            <p className="text-red-500 text-sm">
+              {error}
+            </p>
+          )}
 
-          <button type='submit' className='btn-primary'>
-            Login
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full btn-primary disabled:opacity-60"
+          >
+            {loading ? "Logging in..." : "Login"}
           </button>
 
-          <p className='text-[13px] text-slate-800 mt-3'>
-            Don't have an account{" "}
-            <Link className='font-medium text-primary underline' to="/signup">
-              SignUp
+          <p className="text-sm text-slate-700 mt-3 text-center">
+            Don&apos;t have an account?{" "}
+            <Link
+              className="font-medium text-primary hover:underline"
+              to="/signup"
+            >
+              Sign Up
             </Link>
           </p>
 

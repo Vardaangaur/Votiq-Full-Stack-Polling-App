@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState, useCallback } from 'react';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import useUserAuth from '../../hooks/useUserAuth';
 import { useNavigate } from 'react-router-dom';
@@ -25,52 +25,66 @@ const MyPolls = () => {
     const [loading, setLoading] = useState(false);
     const [filterType, setFilterType] = useState('');
 
-    const fetchAllPolls = async (overridePage = page) => {
-        if (loading) return;
+    // ================= FETCH POLLS =================
+    const fetchAllPolls = useCallback(async (overridePage = 1) => {
+        if (loading || !user?._id) return;
 
         setLoading(true);
 
         try {
             const response = await axiosInstance.get(
-                `${API_PATHS.POLLS.GET_ALL}?page=${overridePage}&limit=${PAGE_SIZE}&type=${filterType}&creatorId=${user?._id}`
+                `${API_PATHS.POLLS.GET_ALL}?page=${overridePage}&limit=${PAGE_SIZE}&type=${filterType}&creatorId=${user._id}`
             );
 
-            if (response.data?.polls?.length > 0) {
-                setAllPolls((prevPolls) =>
-                    overridePage === 1
-                        ? response.data.polls
-                        : [...prevPolls, ...response.data.polls]
+            const polls = response.data?.polls || [];
+
+            if (polls.length > 0) {
+                setAllPolls((prev) =>
+                    overridePage === 1 ? polls : [...prev, ...polls]
                 );
 
                 setStats(response.data?.stats || {});
-                setHasMore(response.data.polls.length === PAGE_SIZE);
+                setHasMore(polls.length === PAGE_SIZE);
             } else {
                 if (overridePage === 1) {
                     setAllPolls([]);
                 }
-
                 setHasMore(false);
             }
         } catch (error) {
-            console.log('Something went wrong while fetching polls:', error);
+            console.log('Error fetching polls:', error?.response?.data || error.message);
         } finally {
             setLoading(false);
         }
-    };
+    }, [filterType, user?._id, loading]);
 
+    // ================= INITIAL + FILTER CHANGE =================
     useEffect(() => {
         setPage(1);
         fetchAllPolls(1);
-    }, [filterType]);
+    }, [filterType, user?._id]);
 
+    // ================= PAGINATION =================
     useEffect(() => {
         if (page !== 1) {
-            fetchAllPolls();
+            fetchAllPolls(page);
         }
     }, [page]);
 
+    // ================= REFRESH ON FOCUS (IMPORTANT FIX) =================
+    useEffect(() => {
+        const handleFocus = () => {
+            setPage(1);
+            fetchAllPolls(1);
+        };
+
+        window.addEventListener("focus", handleFocus);
+
+        return () => window.removeEventListener("focus", handleFocus);
+    }, [fetchAllPolls]);
+
     return (
-        <DashboardLayout activeMenu="Dashboard">
+        <DashboardLayout activeMenu="My Polls">
             <div className="my-5 mx-auto">
 
                 <HeaderWithFilter
@@ -79,30 +93,53 @@ const MyPolls = () => {
                     setFilterType={setFilterType}
                 />
 
+                {/* EMPTY STATE */}
                 {allPolls.length === 0 && !loading && (
                     <EmptyCard
                         imgSrc={CREATE_ICON}
-                        message="Welcome! You haven't created any polls yet."
+                        message="You haven't created any polls yet."
                         btnText="Create Poll"
                         onClick={() => navigate("/create/poll")}
                     />
                 )}
 
+                {/* POLL LIST */}
                 <div className="mt-6 space-y-4">
                     {allPolls.map((poll) => (
                         <PollCard
-                            key={`dashboard_${poll._id}`}
+                            key={poll._id}
                             pollId={poll._id}
                             question={poll.question}
                             type={poll.type}
                             options={poll.options}
                             voters={poll.voters?.length || 0}
                             responses={poll.responses || []}
-                            creatorProfileImg={poll.creatorProfileImg}
-                            creatorUserName={poll.creatorUserName}
+
+                            // ✅ FIXED CREATOR MAPPING
+                            creatorProfileImg={poll.creator?.profileImageUrl}
+                            creatorName={poll.creator?.fullName}
+                            creatorUsername={poll.creator?.username}
+
+                            userHasVoted={poll.userHasVoted}
+                            isMyPoll={true}
+                            isPollClosed={poll.closed}
+                            createdAt={poll.createdAt}
                         />
                     ))}
                 </div>
+
+                {/* LOAD MORE (optional) */}
+                {hasMore && allPolls.length > 0 && (
+                    <div className="text-center mt-6">
+                        <button
+                            onClick={() => setPage((p) => p + 1)}
+                            disabled={loading}
+                            className="px-4 py-2 bg-slate-100 rounded-lg text-sm hover:bg-slate-200"
+                        >
+                            {loading ? "Loading..." : "Load More"}
+                        </button>
+                    </div>
+                )}
 
             </div>
         </DashboardLayout>

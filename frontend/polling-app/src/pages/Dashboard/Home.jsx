@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import axiosInstance from '../../utils/axiosInstance';
 import { API_PATHS } from '../../utils/apiPaths';
 import EmptyCard from '../../components/cards/EmptyCard';
-import HeaderWithFilter from '../../components/layout/HeaderWithFIlter';
+import HeaderWithFilter from '../../components/layout/HeaderWithFilter';
 import PollCard from '../../components/PollCards/PollCard';
 import CREATE_ICON from "../../assets/create-icon.svg"; const PAGE_SIZE = 10;
 
@@ -89,11 +89,18 @@ const Home = () => {
                             pollId={poll._id}
                             question={poll.question}
                             type={poll.type}
-                            options={poll.options}
+                            options={poll.options || []}
                             voters={poll.voters?.length || 0}
                             responses={poll.responses || []}
-                            creatorProfileImg={poll.creatorProfileImg}
-                            creatorUserName={poll.creatorUserName}
+
+                            creatorProfileImg={poll.creator?.profileImageUrl}
+                            creatorName={poll.creator?.fullName}
+                            creatorUsername={poll.creator?.username}
+
+                            userHasVoted={poll.userHasVoted || false}
+                            isMyPoll={poll.isMyPoll || false}
+                            isPollClosed={poll.closed || false}
+                            createdAt={poll.createdAt}
                         />
                     ))}
                 </div>
